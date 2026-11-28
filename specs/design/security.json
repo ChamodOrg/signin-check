@@ -1,0 +1,40 @@
+{
+  "version": 3,
+  "permissions": [
+    {
+      "resource": "notes",
+      "component": "notes-api",
+      "description": "Notes written by users",
+      "actions": [
+        { "handle": "read", "description": "The caller's own notes" },
+        { "handle": "create", "description": "Create a note as the caller" },
+        { "handle": "read-all", "description": "Every note from every user, with its author" }
+      ]
+    }
+  ],
+  "groups": [
+    { "name": "Notes Members", "description": "People who write and read their own notes" },
+    { "name": "Notes Admins", "description": "People who may read every note" }
+  ],
+  "roles": [
+    {
+      "name": "Member",
+      "description": "Creates notes and reads their own notes. Never sees another user's notes and cannot open the all-notes list.",
+      "stories": ["F1.1", "F1.2", "F2.3"],
+      "grants": ["notes:read", "notes:create"],
+      "assignTo": ["Notes Members"]
+    },
+    {
+      "name": "Admin",
+      "description": "Creates and reads their own notes like a member, and reads every note from every user. Cannot edit or delete any note.",
+      "stories": ["F1.3", "F2.1", "F2.2"],
+      "grants": ["notes:read", "notes:create", "notes:read-all"],
+      "assignTo": ["Notes Admins"]
+    }
+  ],
+  "testUsers": [
+    { "username": "test-member", "roles": ["Member"] },
+    { "username": "test-member-2", "roles": ["Member"] },
+    { "username": "test-admin", "roles": ["Admin"] }
+  ]
+}

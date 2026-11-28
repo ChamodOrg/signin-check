@@ -1,0 +1,16 @@
+{
+  "name": "notes-api",
+  "type": "service",
+  "version": "0.1.0",
+  "language": "Ballerina",
+  "buildpack": "docker",
+  "appPath": "notes-api",
+  "entrypoint": "deployment/service",
+  "exposure": "internet",
+  "dependencies": [
+    { "kind": "platform-resource", "name": "user-auth", "resourceType": "idp-app" }
+  ],
+  "description": "The single backend service. Creates notes, lists the caller's own notes and, for admins, lists every note with its author, newest first. Notes are held in process memory only (no database) and are lost on restart. It deploys separately from the web app because it is the protected API behind the gateway. It does not render UI, manage users or edit/delete notes.",
+  "stories": ["F1.1", "F1.2", "F1.3", "F2.1", "F2.2", "F2.3"],
+  "skillsPinned": ["openapi-conventions", "ballerina", "idp-authentication", "api-management"]
+}

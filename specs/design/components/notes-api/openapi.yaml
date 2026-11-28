@@ -1,0 +1,141 @@
+openapi: 3.0.3
+info:
+  title: Notes API
+  version: 0.1.0
+  description: "In-memory notes service. Notes are lost when the service restarts."
+servers:
+  - url: /
+paths:
+  /me/notes:
+    get:
+      operationId: listMyNotes
+      summary: "The caller's notes, newest first"
+      security:
+        - oauth2: [notes:read]
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+      responses:
+        '200':
+          description: "A page of the caller's notes"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteList'
+        '401':
+          description: "Not signed in or not permitted"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      operationId: createMyNote
+      summary: "Create a note as the caller"
+      security:
+        - oauth2: [notes:create]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteInput'
+      responses:
+        '201':
+          description: "The created note"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          description: "The note body is empty"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: "Not signed in or not permitted"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /notes:
+    get:
+      operationId: listNotes
+      summary: "Every note from every user, newest first"
+      security:
+        - oauth2: [notes:read-all]
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+      responses:
+        '200':
+          description: "A page of all notes, each with its author"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteList'
+        '401':
+          description: "Not signed in or not permitted"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: /oauth2/authorize
+          tokenUrl: /oauth2/token
+          scopes:
+            notes:read: "Read the caller's own notes"
+            notes:create: "Create a note as the caller"
+            notes:read-all: "Read every note from every user"
+  parameters:
+    limit:
+      name: limit
+      in: query
+      schema: { type: integer, default: 20, minimum: 1, maximum: 100 }
+      description: "Page size"
+    offset:
+      name: offset
+      in: query
+      schema: { type: integer, default: 0, minimum: 0 }
+      description: "Items to skip"
+  schemas:
+    NoteInput:
+      type: object
+      required: [body]
+      properties:
+        body: { type: string, minLength: 1, description: "Note text; must not be blank" }
+    Note:
+      type: object
+      required: [id, body, authorId, authorName, createdAt]
+      properties:
+        id: { type: string, description: "Note id" }
+        body: { type: string, description: "Note text" }
+        authorId: { type: string, description: "Identity provider subject of the author" }
+        authorName: { type: string, description: "Author's display name" }
+        createdAt: { type: string, format: date-time, description: "When the note was created" }
+    NoteList:
+      type: object
+      required: [count, data]
+      properties:
+        count: { type: integer, description: "Total matching items" }
+        next: { type: string, nullable: true, description: "Relative URI of the next page" }
+        previous: { type: string, nullable: true, description: "Relative URI of the previous page" }
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Note'
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: integer, description: "HTTP or application error code" }
+        message: { type: string, description: "Short human-readable label" }
+        description: { type: string, description: "Detailed explanation" }
+        moreInfo: { type: string, description: "URI to documentation" }
+security:
+  - oauth2: []
