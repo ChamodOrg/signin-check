@@ -11,7 +11,7 @@ A small notes app: users sign in, members create and read their own notes, and a
 ## Actors
 
 - Member: signs in, creates notes and reads their own notes.
-- Admin: signs in and reads every note written by any user.
+- Admin: signs in, creates notes like a member, and reads every note written by any user.
 
 ## Features
 
@@ -28,8 +28,4 @@ See [Product-wide](product-wide.md).
 - Editing or deleting notes. *assumed*
 - Sharing notes between members. *assumed*
 - Mobile apps.
-
-## Open Questions
-
-1. Can an admin also create notes of their own, as a member can? *assumed* yes — see F1.
 
