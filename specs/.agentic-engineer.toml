@@ -1,0 +1,4 @@
+apiVersion = "agentic-engineer/v1"
+name = "signin-check"
+createdAt = "2026-11-28T12:05:09Z"
+idea = "A small notes app. Users must sign in. A member can create notes and read their own notes. An admin can read every note. Keep the notes in memory, with no database. One web app and one backend service."
