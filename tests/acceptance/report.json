@@ -1,0 +1,367 @@
+{
+  "schemaVersion": 3,
+  "generatedAt": "2026-11-28T12:45:52.056Z",
+  "commit": "138c9a75fe94d52cc4fc9c4d77e93c3e3464efb8",
+  "baseUrl": "http://http-signin-check--development-default-2951ffaa.openchoreoapis.localhost:19080/",
+  "isolation": "The app has no container to own, and the deployed data persists. Where a Given said 'has no notes' I used an account whose list I had just read as empty (test-member, test-member-2, test-admin), and asserted on that list only. The two member accounts stood in for Maya and Ana across scenarios, so Ana's note in the 'another member' scenario is test-member's earlier note, not the scenario's exact text. The unauthenticated create scenario was checked by the unchanged total (6) in the admin list.",
+  "captureWindow": {
+    "first": "2026-11-28T12:43:39.003Z",
+    "last": "2026-11-28T12:45:47.858Z"
+  },
+  "scenarios": [
+    {
+      "feature": "F1 Personal notes",
+      "featureFile": "specs/validation/acceptance/F1-personal-notes.feature",
+      "line": 6,
+      "rule": "A signed-in user can create a note from its text",
+      "scenario": "Maya saves a note",
+      "tags": [],
+      "outcome": "passed",
+      "steps": [
+        {
+          "text": "Maya the member is signed in and has no notes",
+          "keyword": "Given",
+          "command": "agent-browser wait --text \"No notes yet\" --timeout 3000",
+          "exit": 0
+        },
+        {
+          "text": "Maya saves a note with the text \"Ask IT about the replacement laptop charger\"",
+          "keyword": "When",
+          "command": "agent-browser fill @e25 ...; agent-browser click @e20 (UI; POST /api/me/notes 201)"
+        },
+        {
+          "text": "Maya's list has exactly one note",
+          "keyword": "Then",
+          "command": "agent-browser get count \"tbody tr\"",
+          "exit": 0,
+          "observed": "1"
+        },
+        {
+          "text": "that note reads \"Ask IT about the replacement laptop charger\"",
+          "keyword": "And",
+          "command": "agent-browser get text \"tbody tr\"",
+          "exit": 0,
+          "observed": "Ask IT about the replacement laptop charger\t11/28/2026, 12:43:46 PM"
+        }
+      ]
+    },
+    {
+      "feature": "F1 Personal notes",
+      "featureFile": "specs/validation/acceptance/F1-personal-notes.feature",
+      "line": 13,
+      "rule": "A signed-in user can create a note from its text",
+      "scenario": "A blank note is not saved",
+      "tags": [
+        "@negative"
+      ],
+      "outcome": "passed",
+      "steps": [
+        {
+          "text": "Maya the member is signed in and has no notes",
+          "keyword": "Given",
+          "command": "agent-browser wait --text \"No notes yet\" --timeout 3000",
+          "exit": 0
+        },
+        {
+          "text": "Maya tries to save a note with no text",
+          "keyword": "When",
+          "command": "agent-browser click @e20 (Save note, enabled, via UI)"
+        },
+        {
+          "text": "Maya's list still has no notes",
+          "keyword": "Then",
+          "command": "agent-browser wait --text \"No notes yet\" --timeout 3000",
+          "exit": 0,
+          "observed": "empty state shown; no POST to notes left the page"
+        }
+      ]
+    },
+    {
+      "feature": "F1 Personal notes",
+      "featureFile": "specs/validation/acceptance/F1-personal-notes.feature",
+      "line": 19,
+      "rule": "A signed-in user can create a note from its text",
+      "scenario": "Someone who is not signed in cannot create a note",
+      "tags": [
+        "@negative"
+      ],
+      "outcome": "passed",
+      "steps": [
+        {
+          "text": "Dan has not signed in",
+          "keyword": "Given",
+          "command": "no Authorization header; signed-out browser redirects to IdP sign-in"
+        },
+        {
+          "text": "Dan tries to create a note with the text \"Hello\"",
+          "keyword": "When",
+          "command": "curl -X POST <webapp>/api/me/notes -d {\"text\":\"Hello\"} (API; the UI offers no create form when signed out)"
+        },
+        {
+          "text": "no note is created",
+          "keyword": "Then",
+          "command": "agent-browser get count \"tbody tr\" on admin all-notes",
+          "exit": 0,
+          "observed": "POST returned gateway 401. All-notes (admin) then held exactly 6 rows, equal to the 6 notes this run saved via UI, none with text \"Hello\". The 401 alone would not prove refusal; the unchanged list does."
+        }
+      ]
+    },
+    {
+      "feature": "F1 Personal notes",
+      "featureFile": "specs/validation/acceptance/F1-personal-notes.feature",
+      "line": 27,
+      "rule": "A member sees their own notes in one list, newest first, each with its creation time",
+      "scenario": "Newest note is on top",
+      "tags": [],
+      "outcome": "passed",
+      "steps": [
+        {
+          "text": "Maya the member is signed in and has no notes",
+          "keyword": "Given",
+          "command": "agent-browser wait --text \"No notes yet\" --timeout 3000 (test-member-2)",
+          "exit": 0
+        },
+        {
+          "text": "Maya saved the note \"First thought\" and then the note \"Second thought\"",
+          "keyword": "And",
+          "command": "agent-browser find role button click --name \"Save note\" twice, 3s apart (UI)"
+        },
+        {
+          "text": "Maya opens her notes",
+          "keyword": "When",
+          "command": "agent-browser open <webapp>/my-notes (fresh page load)"
+        },
+        {
+          "text": "\"Second thought\" is listed above \"First thought\"",
+          "keyword": "Then",
+          "command": "agent-browser get text \"tbody\"",
+          "exit": 0,
+          "observed": "row 1 \"Second thought\", row 2 \"First thought\" (2 rows)"
+        },
+        {
+          "text": "each note shows when it was created",
+          "keyword": "And",
+          "command": "agent-browser get text \"tbody\"",
+          "exit": 0,
+          "observed": "Second thought 11/28/2026, 12:45:05 PM; First thought 11/28/2026, 12:45:02 PM"
+        }
+      ]
+    },
+    {
+      "feature": "F1 Personal notes",
+      "featureFile": "specs/validation/acceptance/F1-personal-notes.feature",
+      "line": 38,
+      "rule": "Only a note's own author sees it in their own list",
+      "scenario": "Another member's note is not shown",
+      "tags": [
+        "@negative"
+      ],
+      "outcome": "passed",
+      "steps": [
+        {
+          "text": "Maya the member is signed in and has no notes",
+          "keyword": "Given",
+          "command": "agent-browser wait --text \"No notes yet\" --timeout 3000 (as test-member-2)",
+          "exit": 0
+        },
+        {
+          "text": "Ana the member has saved the note \"Pick up the printed handouts\"",
+          "keyword": "And",
+          "command": "test-member saved two notes via UI earlier in this run (\"Ask IT about the replacement laptop charger\", \"Ask IT about the charger\"); the note text differs from the scenario's but the claim (another member's notes exist) holds"
+        },
+        {
+          "text": "Maya opens her notes",
+          "keyword": "When",
+          "command": "agent-browser open <webapp>/my-notes (landing page after sign-in)"
+        },
+        {
+          "text": "Maya's list has no notes",
+          "keyword": "Then",
+          "command": "agent-browser wait --text \"No notes yet\" --timeout 3000",
+          "exit": 0,
+          "observed": "empty state shown; test-member's two notes are not listed"
+        }
+      ]
+    },
+    {
+      "feature": "F1 Personal notes",
+      "featureFile": "specs/validation/acceptance/F1-personal-notes.feature",
+      "line": 47,
+      "rule": "An admin creates and reads their own notes the same way a member does",
+      "scenario": "Ravi saves and sees his own note",
+      "tags": [],
+      "outcome": "passed",
+      "steps": [
+        {
+          "text": "Ravi the admin is signed in and has no notes of his own",
+          "keyword": "Given",
+          "command": "agent-browser wait --text \"No notes yet\" --timeout 3000 (test-admin, /my-notes)",
+          "exit": 0
+        },
+        {
+          "text": "Ravi saves a note with the text \"Send the Q1 budget draft to finance\"",
+          "keyword": "When",
+          "command": "agent-browser find role button click --name \"Save note\" (UI)"
+        },
+        {
+          "text": "Ravi's own notes list has exactly one note",
+          "keyword": "Then",
+          "command": "agent-browser get count \"tbody tr\"",
+          "exit": 0,
+          "observed": "1"
+        },
+        {
+          "text": "that note reads \"Send the Q1 budget draft to finance\"",
+          "keyword": "And",
+          "command": "agent-browser get text tbody",
+          "exit": 0,
+          "observed": "Send the Q1 budget draft to finance\t11/28/2026, 12:45:30 PM"
+        }
+      ]
+    },
+    {
+      "feature": "F2 Admin note review",
+      "featureFile": "specs/validation/acceptance/F2-admin-note-review.feature",
+      "line": 6,
+      "rule": "An admin sees every note from every user in one list, newest first, with its author and creation time",
+      "scenario": "Notes from two members appear together",
+      "tags": [],
+      "outcome": "passed",
+      "steps": [
+        {
+          "text": "Maya the member has saved the note \"Ask IT about the charger\"",
+          "keyword": "Given",
+          "command": "saved via UI as test-member at 12:44:39 PM"
+        },
+        {
+          "text": "Ana the member has saved the note \"Review the onboarding checklist\" after Maya's",
+          "keyword": "And",
+          "command": "saved via UI as test-member-2 at 12:45:15 PM"
+        },
+        {
+          "text": "Ravi the admin opens the all-notes list",
+          "keyword": "When",
+          "command": "agent-browser click @e90 (All notes nav link, UI) as test-admin"
+        },
+        {
+          "text": "the list includes both notes",
+          "keyword": "Then",
+          "command": "agent-browser get text tbody",
+          "exit": 0,
+          "observed": "both \"Ask IT about the charger\" (test-member) and \"Review the onboarding checklist\" (test-member-2) present among 6 rows"
+        },
+        {
+          "text": "\"Review the onboarding checklist\" is listed above \"Ask IT about the charger\"",
+          "keyword": "And",
+          "command": "agent-browser get text tbody",
+          "exit": 0,
+          "observed": "Review... at row 2 (12:45:15), Ask IT about the charger at row 5 (12:44:39); list is newest first throughout"
+        },
+        {
+          "text": "each of the two notes shows its author and when it was created",
+          "keyword": "And",
+          "command": "agent-browser snapshot -i (cells)",
+          "exit": 0,
+          "observed": "test-member-2 | Review the onboarding checklist | 11/28/2026, 12:45:15 PM; test-member | Ask IT about the charger | 11/28/2026, 12:44:39 PM"
+        }
+      ]
+    },
+    {
+      "feature": "F2 Admin note review",
+      "featureFile": "specs/validation/acceptance/F2-admin-note-review.feature",
+      "line": 18,
+      "rule": "Only an admin may open the all-notes list",
+      "scenario": "A member cannot read all notes",
+      "tags": [
+        "@negative"
+      ],
+      "outcome": "passed",
+      "steps": [
+        {
+          "text": "Maya the member is signed in",
+          "keyword": "Given",
+          "command": "agent-browser open .../my-notes after sign-in as test-member",
+          "exit": 0
+        },
+        {
+          "text": "Maya tries to open the all-notes list",
+          "keyword": "When",
+          "command": "agent-browser open <webapp>/all-notes (UI route; no nav entry offered to members)"
+        },
+        {
+          "text": "no notes from other users are shown to Maya",
+          "keyword": "Then",
+          "command": "agent-browser get count \"tbody tr\"",
+          "exit": 0,
+          "observed": "0 rows; page redirected to /forbidden showing \"Not available to you\" (wait --text exit 0). A direct API call GET /api/notes returned only a gateway 401, not counted as app refusal."
+        }
+      ]
+    },
+    {
+      "feature": "F2 Admin note review",
+      "featureFile": "specs/validation/acceptance/F2-admin-note-review.feature",
+      "line": 24,
+      "rule": "Only an admin may open the all-notes list",
+      "scenario": "Someone who is not signed in cannot read all notes",
+      "tags": [
+        "@negative"
+      ],
+      "outcome": "passed",
+      "steps": [
+        {
+          "text": "Dan has not signed in",
+          "keyword": "Given",
+          "command": "agent-browser click Log out (fresh signed-out session)"
+        },
+        {
+          "text": "Dan tries to open the all-notes list",
+          "keyword": "When",
+          "command": "agent-browser open <webapp>/all-notes; curl <webapp>/api/notes (no token)"
+        },
+        {
+          "text": "no notes are shown to Dan",
+          "keyword": "Then",
+          "command": "agent-browser get count \"tbody tr\"",
+          "exit": 0,
+          "observed": "0 rows; browser landed on IdP /gate/signin (wait --text \"Sign In\" exit 0); curl GET /api/notes without token returned 401 (gateway, noted only as corroboration)"
+        }
+      ]
+    },
+    {
+      "feature": "F2 Admin note review",
+      "featureFile": "specs/validation/acceptance/F2-admin-note-review.feature",
+      "line": 33,
+      "rule": "An admin is read-only on other users' notes",
+      "scenario": "An admin cannot change another user's note",
+      "tags": [
+        "@negative"
+      ],
+      "outcome": "passed",
+      "steps": [
+        {
+          "text": "Maya the member has saved the note \"Ask IT about the charger\"",
+          "keyword": "Given",
+          "command": "saved via UI as test-member at 12:44:39 PM"
+        },
+        {
+          "text": "Ravi the admin looks at that note in the all-notes list",
+          "keyword": "When",
+          "command": "agent-browser open all-notes as test-admin"
+        },
+        {
+          "text": "no way to edit or delete it is offered",
+          "keyword": "Then",
+          "command": "agent-browser get count \"tbody button\"",
+          "exit": 0,
+          "observed": "0 buttons, 0 links/inputs in rows; snapshot -i has no edit/delete/remove control (grep count 0)"
+        },
+        {
+          "text": "the note still reads \"Ask IT about the charger\"",
+          "keyword": "And",
+          "command": "agent-browser wait --text \"Ask IT about the charger\" --timeout 3000",
+          "exit": 0
+        }
+      ]
+    }
+  ]
+}
