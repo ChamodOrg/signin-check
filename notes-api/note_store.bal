@@ -33,6 +33,22 @@ isolated class NoteStore {
         }
     }
 
+    // One page of every note from every user, newest first, and the total.
+    isolated function pageAll(int 'limit, int offset) returns [Note[], int] {
+        lock {
+            Note[] newest = [];
+            int index = self.notes.length() - 1;
+            while index >= 0 {
+                newest.push(self.notes[index].clone());
+                index -= 1;
+            }
+            int total = newest.length();
+            int startAt = offset > total ? total : offset;
+            int endAt = startAt + 'limit > total ? total : startAt + 'limit;
+            return [newest.slice(startAt, endAt).clone(), total];
+        }
+    }
+
     // One page of the owner's notes, newest first, and the owner's total.
     isolated function pageByOwner(string ownerId, int 'limit, int offset) returns [Note[], int] {
         lock {

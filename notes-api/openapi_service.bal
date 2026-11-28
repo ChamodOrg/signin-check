@@ -39,8 +39,18 @@ service http:InterceptableService / on ep0 {
     # + return - returns can be any of following types 
     # NoteList (A page of all notes, each with its author)
     # ErrorUnauthorized (Not signed in or not permitted)
-    resource function get notes(int 'limit = 20, int offset = 0) returns NoteList|ErrorUnauthorized {
-        return {count: 0, data: []};
+    resource function get notes(int? 'limit, int offset = 0) returns NoteList|ErrorUnauthorized {
+        // Default page size is 50 (specs/design/decisions.md); the gateway enforces notes:read-all.
+        int requested = 'limit ?: 50;
+        int pageSize = requested < 1 ? 1 : (requested > 100 ? 100 : requested);
+        int skip = offset < 0 ? 0 : offset;
+        [Note[], int] result = noteStore.pageAll(pageSize, skip);
+        Note[] page = result[0];
+        int total = result[1];
+        string? nextUri = skip + pageSize < total ? string `/notes?limit=${pageSize}&offset=${skip + pageSize}` : ();
+        int previousOffset = skip - pageSize > 0 ? skip - pageSize : 0;
+        string? previousUri = skip > 0 ? string `/notes?limit=${pageSize}&offset=${previousOffset}` : ();
+        return {count: total, next: nextUri, previous: previousUri, data: page};
     }
 
     # Create a note as the caller

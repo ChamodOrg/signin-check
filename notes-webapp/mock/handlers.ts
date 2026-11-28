@@ -25,7 +25,7 @@ function page(list: Note[], url: URL) {
   const limit = Number(url.searchParams.get("limit") ?? 20);
   const offset = Number(url.searchParams.get("offset") ?? 0);
   const sorted = [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  return { count: sorted.length, next: null, previous: null, data: sorted.slice(offset, offset + limit) };
+  return { count: sorted.length, next: offset + limit < sorted.length ? `?offset=${offset + limit}&limit=${limit}` : null, previous: null, data: sorted.slice(offset, offset + limit) };
 }
 
 export const handlers = [
