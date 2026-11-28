@@ -16,8 +16,20 @@ service http:InterceptableService / on ep0 {
     # + return - returns can be any of following types 
     # NoteList (A page of the caller's notes)
     # ErrorUnauthorized (Not signed in or not permitted)
-    resource function get me/notes(int 'limit = 20, int offset = 0) returns NoteList|ErrorUnauthorized {
-        return {count: 0, data: []};
+    resource function get me/notes(http:RequestContext ctx, int 'limit = 20, int offset = 0) returns NoteList|http:Unauthorized {
+        GatewayCaller|http:Unauthorized caller = requireGatewayCaller(ctx);
+        if caller is http:Unauthorized {
+            return caller;
+        }
+        int pageSize = 'limit < 1 ? 1 : ('limit > 100 ? 100 : 'limit);
+        int skip = offset < 0 ? 0 : offset;
+        [Note[], int] result = noteStore.pageByOwner(caller.userId, pageSize, skip);
+        Note[] page = result[0];
+        int total = result[1];
+        string? nextUri = skip + pageSize < total ? string `/me/notes?limit=${pageSize}&offset=${skip + pageSize}` : ();
+        int previousOffset = skip - pageSize > 0 ? skip - pageSize : 0;
+        string? previousUri = skip > 0 ? string `/me/notes?limit=${pageSize}&offset=${previousOffset}` : ();
+        return {count: total, next: nextUri, previous: previousUri, data: page};
     }
 
     # Every note from every user, newest first
@@ -37,8 +49,17 @@ service http:InterceptableService / on ep0 {
     # Note (The created note)
     # ErrorBadRequest (The note body is empty)
     # ErrorUnauthorized (Not signed in or not permitted)
-    resource function post me/notes(@http:Payload NoteInput payload) returns Note|ErrorBadRequest|ErrorUnauthorized {
-        return <ErrorBadRequest>{body: {code: 400, message: "Not implemented"}};
+    resource function post me/notes(http:RequestContext ctx, @http:Payload NoteInput payload) returns http:Created|ErrorBadRequest|http:Unauthorized {
+        GatewayCaller|http:Unauthorized caller = requireGatewayCaller(ctx);
+        if caller is http:Unauthorized {
+            return caller;
+        }
+        if payload.body.trim() == "" {
+            return <ErrorBadRequest>{body: {code: 400, message: "Note body is empty", description: "body must contain non-whitespace text"}};
+        }
+        string authorName = caller.username.trim() == "" ? caller.userId : caller.username;
+        Note note = noteStore.create(caller.userId, authorName, payload.body);
+        return <http:Created>{body: note, headers: {location: "/me/notes"}};
     }
 }
 
