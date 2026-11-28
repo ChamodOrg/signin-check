@@ -7,11 +7,50 @@
   "appPath": "notes-webapp",
   "entrypoint": "deployment/web-application",
   "exposure": "internet",
-  "dependencies": [
-    { "kind": "component", "name": "notes-api", "description": "Creates notes, lists the caller's notes and, for admins, all notes." },
-    { "kind": "platform-resource", "name": "user-auth", "resourceType": "idp-app" }
+  "stories": [
+    "F1.1",
+    "F1.2",
+    "F1.3",
+    "F2.1",
+    "F2.2",
+    "F2.3"
   ],
   "description": "The single browser app. Signs users in through Thunder, lets a member or admin write and list their own notes, and shows admins an all-notes list; the all-notes screen is hidden from members. It does not store notes or decide access: the API does.",
-  "stories": ["F1.1", "F1.2", "F1.3", "F2.1", "F2.2", "F2.3"],
-  "skillsPinned": ["react-webapp", "oxygen-ui-design-system", "idp-authentication"]
+  "dependencies": [
+    {
+      "kind": "component",
+      "name": "notes-api",
+      "description": "Creates notes, lists the caller's notes and, for admins, all notes.",
+      "wiring": {
+        "endpoint": {
+          "component": "signin-check-notes-api",
+          "name": "http",
+          "visibility": "project",
+          "envBindings": {
+            "address": "NOTES_API_URL"
+          }
+        }
+      }
+    },
+    {
+      "kind": "platform-resource",
+      "name": "user-auth",
+      "resourceType": "idp-app",
+      "wiring": {
+        "ref": "signin-check-user-auth",
+        "envBindings": {
+          "client_id": "USER_AUTH_CLIENT_ID",
+          "issuer": "USER_AUTH_ISSUER",
+          "jwks_url": "USER_AUTH_JWKS_URL",
+          "resource": "USER_AUTH_RESOURCE",
+          "scopes": "USER_AUTH_SCOPES"
+        }
+      }
+    }
+  ],
+  "skillsPinned": [
+    "react-webapp",
+    "oxygen-ui-design-system",
+    "idp-authentication"
+  ]
 }
